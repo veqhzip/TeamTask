@@ -152,14 +152,15 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .diddy.eat .dd-seed{opacity:1}
 .diddy.eat .dd-head{animation:ddChew .22s ease-in-out infinite}
 .diddy.eat .dd-paws{transform:translate(9px,-12px)}
-.dd-paws{transition:transform .2s}
+.dd-paws{transition:transform .2s;transform:translate(0,-19px)}
 @keyframes ddChew{50%{transform:translateY(1px) rotate(-1.5deg)}}
 .diddy.sniff .dd-nose{animation:ddSniff .22s ease-in-out infinite}
 .diddy.sniff .dd-head{transform:rotate(-6deg)}
 .dd-head{transition:transform .25s}
 @keyframes ddSniff{50%{transform:translate(1px,-1px) scale(1.12)}}
 .diddy.groom .dd-ear{animation:ddEar .18s ease-in-out infinite}
-.diddy.groom .dd-paws{transform:translate(0,-19px)}
+.diddy.groom .dd-paws{animation:ddRub .25s ease-in-out infinite}
+@keyframes ddRub{0%,100%{transform:translate(0,-19px)}50%{transform:translate(-2px,-22px)}}
 @keyframes ddEar{50%{transform:rotate(-14deg)}}
 .diddy.look .dd-head{transform:rotate(4deg) translateY(-1px)}
 .dd-eye{animation:ddBlink 3.6s infinite}
