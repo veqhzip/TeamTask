@@ -1071,7 +1071,10 @@ let diddy=null,diddyCool=0;
 function maybeDiddy(force){
   if(diddy||(!force&&Date.now()<diddyCool))return;
   if(!force&&window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  if(force||Math.random()<0.25)spawnDiddy();
+  // au maximum une fois par jour et par téléphone, au hasard dans la journée
+  let last=null;try{last=localStorage.getItem("appart_diddy_day")}catch(e){}
+  if(!force&&last===todayKey())return;
+  if(force||Math.random()<0.12){try{localStorage.setItem("appart_diddy_day",todayKey())}catch(e){}spawnDiddy()}
 }
 function spawnDiddy(){
   const W=98,H=70,SPEED=95;
