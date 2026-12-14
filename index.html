@@ -136,6 +136,44 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .t-late{background:linear-gradient(135deg,#ff5f57,#ff2d55)}
 .t-flag{background:linear-gradient(135deg,#ffb340,#ff7a00)}
 .t-done{background:linear-gradient(135deg,#3ddc84,#00b894)}
+
+/* ---- Diddy le hamster (easter egg) ---- */
+.diddy{position:fixed;left:0;top:0;width:98px;height:70px;z-index:6;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;will-change:transform;transition:opacity .4s}
+.diddy .dd-in{width:100%;height:100%;transform-origin:50% 100%}
+.diddy.flip .dd-in{transform:scaleX(-1)}
+.dd-svg{width:100%;height:100%;display:block;overflow:visible}
+.dd-body,.dd-foot,.dd-head,.dd-nose,.dd-ear,.dd-eye,.dd-paws,.dd-seed{transform-box:fill-box;transform-origin:center}
+.diddy.walk .dd-body{animation:ddBob .3s ease-in-out infinite}
+.diddy.walk .dd-f1{animation:ddStep .3s ease-in-out infinite}
+.diddy.walk .dd-f2{animation:ddStep .3s ease-in-out infinite reverse}
+@keyframes ddBob{50%{transform:translateY(-2.5px)}}
+@keyframes ddStep{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+.dd-seed{opacity:0;transition:opacity .2s}
+.diddy.eat .dd-seed{opacity:1}
+.diddy.eat .dd-head{animation:ddChew .22s ease-in-out infinite}
+.diddy.eat .dd-paws{transform:translate(3px,-9px)}
+.dd-paws{transition:transform .2s}
+@keyframes ddChew{50%{transform:translateY(1px) rotate(-1.5deg)}}
+.diddy.sniff .dd-nose{animation:ddSniff .22s ease-in-out infinite}
+.diddy.sniff .dd-head{transform:rotate(-6deg)}
+.dd-head{transition:transform .25s}
+@keyframes ddSniff{50%{transform:translate(1px,-1px) scale(1.12)}}
+.diddy.groom .dd-ear{animation:ddEar .18s ease-in-out infinite}
+.diddy.groom .dd-paws{transform:translate(-8px,-20px)}
+@keyframes ddEar{50%{transform:rotate(-14deg)}}
+.diddy.look .dd-head{transform:rotate(4deg) translateY(-1px)}
+.dd-eye{animation:ddBlink 3.6s infinite}
+@keyframes ddBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+.diddy.bye .dd-in{animation:ddHop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ddHop{40%{translate:0 -16px}}
+.diddy.poof .dd-in{transition:transform .35s ease-in,opacity .35s;transform:scale(.15) rotate(20deg);opacity:0}
+.dd-bubble{position:absolute;left:50%;bottom:76px;transform:translateX(-50%) scale(.4);opacity:0;white-space:nowrap;padding:8px 14px;border-radius:18px;
+  font-size:16px;font-weight:700;color:var(--label);background:var(--menu);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px 1px var(--glass-hi);transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none}
+.dd-bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.diddy.bye .dd-bubble{transform:translateX(-50%) scale(1);opacity:1}
+.dd-spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffd60a;pointer-events:none;animation:ddSpark .55s ease-out forwards}
+@keyframes ddSpark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 /* calendrier */
 .month{background:var(--cell);border-radius:26px;padding:14px 10px 10px;margin-top:16px}
 .mhead{display:flex;align-items:center;justify-content:space-between;padding:0 8px 10px}
@@ -553,7 +591,7 @@ const TABS=[{k:"today",n:"Aujourd'hui",i:IC.today},{k:"cal",n:"Calendrier",i:IC.
 function buildTabs(){
   const box=$("tabs");box.textContent="";
   TABS.forEach(t=>{const b=el("button",t.k===tab?"on":"");if(t.k===tab)b.style.color=(TINT[t.k]||TINT.today)[0];b.innerHTML=t.i;b.appendChild(el("span","",t.n));b.setAttribute("aria-label",t.n);
-    b.onclick=()=>{tab=t.k;try{localStorage.setItem("appart_tab",tab)}catch(_){}window.scrollTo({top:0});render()};box.appendChild(b)});
+    b.onclick=()=>{const changed=tab!==t.k;tab=t.k;try{localStorage.setItem("appart_tab",tab)}catch(_){}window.scrollTo({top:0});render();if(changed)maybeDiddy()};box.appendChild(b)});
 }
 function setFilter(f){filter=f;try{localStorage.setItem("appart_filter",f)}catch(_){}render()}
 $("filterBtn").onclick=e=>menu(e.currentTarget,[
@@ -1025,6 +1063,64 @@ $("mDelete").onclick=async()=>{
 };
 
 // ---------- données partagées ----------
+
+// ---------- Diddy le hamster (easter egg) ----------
+const DIDDY_SVG=`<svg class="dd-svg" viewBox="0 0 140 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"> <defs>  <radialGradient id="ddFur" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#c3c9d6"/><stop offset=".55" stop-color="#a3abbd"/><stop offset="1" stop-color="#8a93a8"/></radialGradient>  <radialGradient id="ddBelly" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9ecf2"/></radialGradient>  <radialGradient id="ddEar" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#f6b8c2"/><stop offset="1" stop-color="#e79aa8"/></radialGradient>  <clipPath id="ddBodyClip"><ellipse cx="62" cy="60" rx="44" ry="33"/></clipPath> </defs> <ellipse class="dd-shadow" cx="68" cy="94" rx="44" ry="5" fill="#000" opacity=".18"/> <g class="dd-body">  <ellipse cx="19" cy="66" rx="5" ry="3.5" fill="#d9a3ad"/>  <g class="dd-foot dd-f1"><ellipse cx="44" cy="90" rx="8" ry="4.5" fill="#f2b6c0"/></g>  <g class="dd-foot dd-f2"><ellipse cx="86" cy="90" rx="7" ry="4" fill="#f2b6c0"/></g>  <ellipse cx="62" cy="60" rx="44" ry="33" fill="url(#ddFur)"/>  <g clip-path="url(#ddBodyClip)">   <ellipse cx="66" cy="92" rx="46" ry="24" fill="url(#ddBelly)"/>   <path d="M26 44 C45 30 75 28 96 40" stroke="#7d869b" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>  </g>  <g class="dd-head">   <ellipse cx="98" cy="56" rx="27" ry="24" fill="url(#ddFur)"/>   <ellipse cx="104" cy="68" rx="19" ry="13" fill="url(#ddBelly)"/>   <g class="dd-ear">    <ellipse cx="86" cy="34" rx="8" ry="10" fill="#a3abbd" transform="rotate(-18 86 34)"/>    <ellipse cx="86" cy="35" rx="5" ry="7" fill="url(#ddEar)" transform="rotate(-18 86 35)"/>   </g>   <ellipse cx="100" cy="33" rx="7" ry="9" fill="#a3abbd" transform="rotate(12 100 33)"/>   <ellipse cx="100" cy="34" rx="4.3" ry="6" fill="url(#ddEar)" transform="rotate(12 100 34)"/>   <g class="dd-eye"><ellipse cx="108" cy="52" rx="5.2" ry="5.8" fill="#15161a"/><circle cx="110" cy="50" r="1.8" fill="#fff"/><circle cx="106.5" cy="54.5" r=".8" fill="#fff" opacity=".7"/></g>   <ellipse cx="104" cy="64" rx="5" ry="3" fill="#f6a7b6" opacity=".45"/>   <g class="dd-nose">    <ellipse cx="123.5" cy="59" rx="3" ry="2.4" fill="#e98a9c"/>    <path d="M118 63 q3 2.5 6 0" stroke="#c77f8c" stroke-width="1.2" fill="none" stroke-linecap="round"/>    <g stroke="#8a8f9c" stroke-width=".7" stroke-linecap="round" opacity=".7"><path d="M120 60 L135 56"/><path d="M120 61.5 L136 61"/><path d="M120 63 L134 66"/></g>   </g>   <g class="dd-seed"><ellipse cx="121" cy="72" rx="4.5" ry="2.6" fill="#e2b864" transform="rotate(-25 121 72)"/><ellipse cx="120" cy="71.5" rx="2.5" ry="1" fill="#f5d996" transform="rotate(-25 120 71.5)"/></g>  </g>  <g class="dd-paws"><ellipse cx="112" cy="80" rx="4" ry="3.2" fill="#f2b6c0"/><ellipse cx="104" cy="82" rx="4" ry="3.2" fill="#f2b6c0"/></g> </g></svg>`;
+let diddy=null,diddyCool=0;
+function maybeDiddy(force){
+  if(diddy||(!force&&Date.now()<diddyCool))return;
+  if(!force&&window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if(force||Math.random()<0.25)spawnDiddy();
+}
+function spawnDiddy(){
+  const W=98,H=70,SPEED=95;
+  const el=document.createElement("div");el.className="diddy";el.setAttribute("role","button");el.setAttribute("aria-label","Diddy le hamster");
+  el.innerHTML='<div class="dd-bubble">Saluuuut ! 👋</div><div class="dd-in">'+DIDDY_SVG+'</div>';
+  document.body.appendChild(el);
+  const lim=()=>({x0:8,x1:Math.max(9,innerWidth-W-8),y0:96,y1:Math.max(97,innerHeight-H-104)});
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const fromLeft=Math.random()<.5,L0=lim();
+  const st={x:fromLeft?-W-12:innerWidth+12,y:rnd(L0.y0,L0.y1),tx:0,ty:0,moving:false,leaving:false,gone:false,last:0,timer:0};
+  diddy=st;
+  const place=()=>{el.style.transform=`translate(${st.x}px,${st.y}px)`};
+  const setAct=a=>{["sniff","eat","groom","look"].forEach(c=>el.classList.toggle(c,c===a))};
+  const goTo=(x,y)=>{st.tx=x;st.ty=y;st.moving=true;setAct("");el.classList.add("walk");el.classList.toggle("flip",x<st.x)};
+  const next=()=>{const L=lim();goTo(rnd(L.x0,L.x1),rnd(L.y0,L.y1))};
+  const leave=()=>{if(st.gone)return;st.leaving=true;goTo(st.x+W/2<innerWidth/2?-W-20:innerWidth+20,st.y)};
+  const remove=()=>{st.gone=true;clearTimeout(st.timer);el.remove();diddy=null;diddyCool=Date.now()+30000};
+  const pause=()=>{
+    st.moving=false;el.classList.remove("walk");
+    const acts=["sniff","eat","groom","look","sniff","eat"],a=acts[Math.floor(Math.random()*acts.length)];
+    setAct(a);if(a==="look")el.classList.toggle("flip",Math.random()<.5);
+    st.timer=setTimeout(()=>{if(!st.gone&&!st.leaving)next()},rnd(1400,3200));
+  };
+  const step=t=>{
+    if(st.gone)return;
+    const dt=st.last?Math.min(.05,(t-st.last)/1000):0;st.last=t;
+    if(st.moving){
+      const dx=st.tx-st.x,dy=st.ty-st.y,d=Math.hypot(dx,dy),s=SPEED*dt;
+      if(d<=s){st.x=st.tx;st.y=st.ty;if(st.leaving){remove();return}pause()}
+      else{st.x+=dx/d*s;st.y+=dy/d*s}
+      place();
+    }
+    requestAnimationFrame(step);
+  };
+  el.addEventListener("click",e=>{
+    e.stopPropagation();if(st.leaving&&st.gone)return;
+    st.moving=false;st.leaving=true;clearTimeout(st.timer);el.classList.remove("walk");setAct("look");el.classList.add("bye");
+    for(let i=0;i<8;i++){const sp=document.createElement("span");sp.className="dd-spark";const ang=i/8*Math.PI*2;
+      sp.style.left="45px";sp.style.top="31px";sp.style.setProperty("--dx",Math.cos(ang)*42+"px");sp.style.setProperty("--dy",Math.sin(ang)*34+"px");
+      sp.style.animationDelay="1.05s";sp.style.opacity="0";sp.style.animationFillMode="both";el.appendChild(sp)}
+    setTimeout(()=>{el.querySelectorAll(".dd-spark").forEach(s=>s.style.opacity="1");el.classList.add("poof")},1100);
+    setTimeout(remove,1700);
+  });
+  place();
+  // il entre sur l'écran, se balade, puis repart seul au bout de 30 secondes
+  const L=lim();goTo(rnd(L.x0+20,L.x1-20),st.y);
+  setTimeout(()=>{if(!st.gone&&!el.classList.contains("bye"))leave()},30000);
+  requestAnimationFrame(step);
+  window.__diddy=st;
+}
 // ---------- notifications ----------
 let me=null,deviceId=null,pushCol=null,metaCol=null,swReg=null,vapidPub=null;
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -1116,6 +1212,7 @@ const waitFb=()=>new Promise((res,rej)=>{if(window.firebaseDB)return res(window.
 async function init(){
   const home=await getHome();
   let db;try{db=await waitFb()}catch(e){$("status").textContent="Impossible de charger la base de données. Vérifiez votre connexion puis rechargez.";return}
+  setTimeout(()=>maybeDiddy(/[?&]diddy\b/.test(location.search)),1500);
   col=db.collection(home,"tasks");ccol=db.collection(home,"courses");pushCol=db.collection(home,"push");metaCol=db.collection(home,"meta");refreshPush();
   const timer=setTimeout(()=>{$("status").textContent=loadedT?"Hors connexion : les changements seront envoyés dès le retour du réseau.":"Impossible de joindre la base de données. Vérifiez que Firestore est bien créé dans Firebase, puis rechargez."},10000);
   const settle=snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent=""}else if($("status").textContent==="Chargement…")$("status").textContent=""};
