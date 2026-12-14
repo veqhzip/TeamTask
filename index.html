@@ -967,8 +967,7 @@ $("mDelete").onclick=async()=>{
 
 // ---------- données partagées ----------
 // ---------- notifications ----------
-const VAPID_PUBLIC="BL1mHcwFdqoGJWStQhRMXLoo_iVkP_05nsdvyOlCIfcqMXeH6o9p_ng-Cs55SX9yEBAGl9_xNGuODsqW7Ct_XmM";
-let me=null,deviceId=null,pushCol=null,swReg=null;
+let me=null,deviceId=null,pushCol=null,metaCol=null,swReg=null,vapidPub=null;
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 me=ls.get("appart_me");deviceId=ls.get("appart_device");
 if(!deviceId){deviceId="d"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);ls.set("appart_device",deviceId)}
@@ -977,6 +976,27 @@ const isStandalone=()=>window.navigator.standalone===true||(window.matchMedia&&m
 const notifOn=()=>pushSupported()&&Notification.permission==="granted"&&!!me&&ls.get("appart_push")==="1";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>{swReg=r}).catch(()=>{});
 const b64u=s=>{const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+// Clé de notification du foyer : créée par le premier téléphone qui active les notifications,
+// rangée dans la base sous la phrase secrète (le robot la lit au même endroit).
+const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function getVapid(){
+  if(vapidPub)return vapidPub;if(!metaCol)throw new Error("db");
+  const ref=metaCol.doc("vapid");let s=await ref.get();
+  if(!s.exists||!s.data().publicKey){
+    const kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign"]);
+    const pub=b64e(await crypto.subtle.exportKey("raw",kp.publicKey));const jwk=await crypto.subtle.exportKey("jwk",kp.privateKey);
+    await ref.set({publicKey:pub,privateKey:jwk.d,createdAt:Date.now()});
+    s=await ref.get();
+  }
+  vapidPub=s.data().publicKey;return vapidPub;
+}
+const sameKey=(sub,key)=>{try{const a=sub.options&&sub.options.applicationServerKey;return !a||b64e(a)===key}catch(e){return true}};
+async function ensureSub(reg){
+  const key=await getVapid();let sub=await reg.pushManager.getSubscription();
+  if(sub&&!sameKey(sub,key)){try{await sub.unsubscribe()}catch(e){}sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+  return sub;
+}
 async function saveSub(sub,who){if(!pushCol)throw new Error("db");await pushCol.doc(deviceId).set({who,sub:JSON.stringify(sub),ua:navigator.userAgent.slice(0,120),updatedAt:Date.now()})}
 async function enablePush(who){
   me=who;ls.set("appart_me",who);
@@ -985,8 +1005,7 @@ async function enablePush(who){
   if(perm!=="granted"){toast("Notifications refusées : autorisez-les dans Réglages › Notifications");renderBell();return}
   try{
     const reg=swReg||await navigator.serviceWorker.ready;
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    const sub=await ensureSub(reg);
     await saveSub(sub,who);ls.set("appart_push","1");toast("Notifications activées pour "+WHO[who]);
   }catch(e){toast("Impossible d'activer les notifications")}
   renderBell();
@@ -1001,9 +1020,7 @@ async function testPush(){try{const reg=swReg||await navigator.serviceWorker.rea
 // à chaque ouverture : on renouvelle l'abonnement si besoin (iOS peut le perdre)
 async function refreshPush(){
   if(!notifOn())return;
-  try{const reg=swReg||await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
-    await saveSub(sub,me)}catch(e){}
+  try{const reg=swReg||await navigator.serviceWorker.ready;await saveSub(await ensureSub(reg),me)}catch(e){}
 }
 const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0112 0c0 5 2 6.5 2 6.5H4S6 15 6 10z"/><path d="M10 20a2.2 2.2 0 004 0"/></svg>';
 function renderBell(){const b=$("bellBtn");b.innerHTML=BELL;b.style.color=notifOn()?"var(--blue)":""}
@@ -1040,7 +1057,7 @@ const waitFb=()=>new Promise((res,rej)=>{if(window.firebaseDB)return res(window.
 async function init(){
   const home=await getHome();
   let db;try{db=await waitFb()}catch(e){$("status").textContent="Impossible de charger la base de données. Vérifiez votre connexion puis rechargez.";return}
-  col=db.collection(home,"tasks");ccol=db.collection(home,"courses");pushCol=db.collection(home,"push");refreshPush();
+  col=db.collection(home,"tasks");ccol=db.collection(home,"courses");pushCol=db.collection(home,"push");metaCol=db.collection(home,"meta");refreshPush();
   const timer=setTimeout(()=>{$("status").textContent=loadedT?"Hors connexion : les changements seront envoyés dès le retour du réseau.":"Impossible de joindre la base de données. Vérifiez que Firestore est bien créé dans Firebase, puis rechargez."},10000);
   const settle=snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent=""}else if($("status").textContent==="Chargement…")$("status").textContent=""};
   let failed=false;

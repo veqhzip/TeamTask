@@ -28,7 +28,6 @@ jobs:
         run: node robot/notify.mjs
         env:
           HOME_CODE: ${{ secrets.HOME_CODE }}
-          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       - name: Garder le robot actif
         if: always()
         continue-on-error: true

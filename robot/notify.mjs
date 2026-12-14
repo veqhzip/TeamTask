@@ -8,17 +8,14 @@ import webpush from "web-push";
 
 const PROJECT = "teamtask-1003";
 const API_KEY = "AIzaSyA1OT2WQlPTyUlIg5sgZSa1Q7Uoh7P28rk";
-const VAPID_PUBLIC = "BL1mHcwFdqoGJWStQhRMXLoo_iVkP_05nsdvyOlCIfcqMXeH6o9p_ng-Cs55SX9yEBAGl9_xNGuODsqW7Ct_XmM";
 const BASE = process.env.FIRESTORE_BASE || `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const HOME = (process.env.HOME_CODE || "").trim().toLowerCase().replace(/\s+/g, " ");
-const VAPID_PRIVATE = (process.env.VAPID_PRIVATE_KEY || "").trim();
 const NOW = process.env.NOW ? new Date(process.env.NOW) : new Date();
 
-if (HOME.length < 12 || !VAPID_PRIVATE) {
-  console.log("En attente : ajoutez les secrets HOME_CODE et VAPID_PRIVATE_KEY dans les réglages GitHub.");
+if (HOME.length < 12) {
+  console.log("En attente : ajoutez le secret HOME_CODE (phrase secrète) dans les réglages GitHub.");
   process.exit(0);
 }
-webpush.setVapidDetails("mailto:veqhzip@users.noreply.github.com", VAPID_PUBLIC, VAPID_PRIVATE);
 const root = `${BASE}/foyers/${encodeURIComponent(HOME)}`;
 const k = `key=${API_KEY}`;
 
@@ -45,6 +42,13 @@ async function list(col) {
     tok = j.nextPageToken || "";
   } while (tok);
   return out;
+}
+async function getVapid() {
+  const r = await fetch(`${root}/meta/vapid?${k}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Lecture de la clé impossible (${r.status})`);
+  const v = dec({ mapValue: { fields: (await r.json()).fields || {} } });
+  return v.publicKey && v.privateKey ? v : null;
 }
 async function getState() {
   const r = await fetch(`${root}/meta/notifs?${k}`);
@@ -127,6 +131,9 @@ async function send(subs, person, msg) {
 }
 
 async function main() {
+  const vapid = await getVapid();
+  if (!vapid) { console.log("Aucun téléphone n'a encore activé les notifications."); return; }
+  webpush.setVapidDetails("mailto:veqhzip@users.noreply.github.com", vapid.publicKey, vapid.privateKey);
   const [tasks, subs, stateRaw] = await Promise.all([list("tasks"), list("push"), getState()]);
   const first = !stateRaw;
   const state = stateRaw || { seen: [], sent: {}, lastDigest: "" };
