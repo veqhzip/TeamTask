@@ -42,7 +42,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--label);
+body{margin:0;background:transparent;color:var(--label);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased;font-size:17px;line-height:1.29;letter-spacing:-.01em}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;letter-spacing:inherit;text-align:inherit}
@@ -60,7 +60,7 @@ svg{display:block}
 .circle:active,.pillbtn:active{transform:scale(.93)}
 .circle svg{width:20px;height:20px}
 .pillbtn{height:44px;padding:0 18px;border-radius:22px;font-size:17px;font-weight:500;transition:transform .15s}
-.eyebrow{font-size:15px;font-weight:600;color:var(--red);margin:6px 0 0 2px;min-height:19px}
+.eyebrow{font-size:15px;font-weight:600;color:var(--eyebrow);margin:6px 0 0 2px;min-height:19px}
 h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:0 0 0 1px}
 
 /* semaine */
@@ -88,9 +88,9 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .list{background:var(--cell);border-radius:26px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:56px;position:relative}
 .row+.row::before{content:"";position:absolute;top:0;left:54px;right:0;height:.5px;background:var(--sep)}
-.check{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--label3);flex:none;display:grid;place-items:center;transition:border-color .2s}
-.check::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--blue);transform:scale(0);transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
-.row.done .check{border-color:var(--blue)}
+.check{width:24px;height:24px;border-radius:50%;border:2px solid var(--pc,var(--label3));flex:none;display:grid;place-items:center;transition:border-color .2s}
+.check::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--pc,var(--blue));transform:scale(0);transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+.row.done .check{border-color:var(--pc,var(--blue))}
 .row.done .check::after{transform:scale(1)}
 .row .body{flex:1;min-width:0}
 .row .t{font-size:17px;overflow-wrap:anywhere;transition:color .2s}
@@ -111,6 +111,31 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .empty b{display:block;color:var(--label);font-size:20px;font-weight:600;margin-bottom:4px}
 .status{font-size:13px;color:var(--label2);text-align:center;margin-top:16px;min-height:18px}
 
+
+/* ---- couleurs ---- */
+:root{--marty:#007aff;--alise:#ff2d55;--both:#af52de;--eyebrow:rgba(0,0,0,.55);--tintop:.62}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--marty:#0a84ff;--alise:#ff375f;--both:#bf5af2;--eyebrow:rgba(255,255,255,.7);--tintop:.5}}
+:root[data-theme="dark"]{--marty:#0a84ff;--alise:#ff375f;--both:#bf5af2;--eyebrow:rgba(255,255,255,.7);--tintop:.5}
+.tint{position:fixed;left:0;right:0;top:0;height:460px;z-index:-1;pointer-events:none;opacity:var(--tintop);
+  background:radial-gradient(120% 90% at 0% 0%,var(--t1) 0%,transparent 60%),radial-gradient(120% 90% at 100% 0%,var(--t2) 0%,transparent 62%);
+  -webkit-mask-image:linear-gradient(180deg,#000 35%,transparent);mask-image:linear-gradient(180deg,#000 35%,transparent);transition:opacity .3s}
+.who{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--pc)}
+.who::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.tile{border-radius:22px;padding:12px 14px 14px;color:#fff;text-align:left;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;
+  box-shadow:0 8px 22px rgba(0,0,0,.14);position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s}
+.tile:active{transform:scale(.97)}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
+.tile .tt{display:flex;justify-content:space-between;align-items:flex-start}
+.tile .ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.28);display:grid;place-items:center}
+.tile .ic svg{width:19px;height:19px}
+.tile .n{font-size:30px;font-weight:700;line-height:1}
+.tile .l{font-size:15px;font-weight:600;margin-top:8px}
+.tile.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--label),0 8px 22px rgba(0,0,0,.14)}
+.t-today{background:linear-gradient(135deg,#3b9bff,#5e5ce6)}
+.t-late{background:linear-gradient(135deg,#ff5f57,#ff2d55)}
+.t-flag{background:linear-gradient(135deg,#ffb340,#ff7a00)}
+.t-done{background:linear-gradient(135deg,#3ddc84,#00b894)}
 /* calendrier */
 .month{background:var(--cell);border-radius:26px;padding:14px 10px 10px;margin-top:16px}
 .mhead{display:flex;align-items:center;justify-content:space-between;padding:0 8px 10px}
@@ -279,6 +304,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 
 </head>
 <body>
+<div class="tint" aria-hidden="true"></div>
 <div class="wrap">
   <div class="nav">
     <button class="pillbtn glass hidden" id="goToday">Aujourd'hui</button>
@@ -526,7 +552,7 @@ function menu(anchor,items,title){
 const TABS=[{k:"today",n:"Aujourd'hui",i:IC.today},{k:"cal",n:"Calendrier",i:IC.cal},{k:"all",n:"Tâches",i:IC.list},{k:"courses",n:"Courses",i:IC.cart},{k:"meals",n:"Repas",i:IC.meal},{k:"stats",n:"Stats",i:IC.stats}];
 function buildTabs(){
   const box=$("tabs");box.textContent="";
-  TABS.forEach(t=>{const b=el("button",t.k===tab?"on":"");b.innerHTML=t.i;b.appendChild(el("span","",t.n));b.setAttribute("aria-label",t.n);
+  TABS.forEach(t=>{const b=el("button",t.k===tab?"on":"");if(t.k===tab)b.style.color=(TINT[t.k]||TINT.today)[0];b.innerHTML=t.i;b.appendChild(el("span","",t.n));b.setAttribute("aria-label",t.n);
     b.onclick=()=>{tab=t.k;try{localStorage.setItem("appart_tab",tab)}catch(_){}window.scrollTo({top:0});render()};box.appendChild(b)});
 }
 function setFilter(f){filter=f;try{localStorage.setItem("appart_filter",f)}catch(_){}render()}
@@ -539,7 +565,7 @@ $("filterBtn").onclick=e=>menu(e.currentTarget,[
 
 // ---------- lignes de tâche ----------
 function rowFor(t,k,opts={}){
-  const r=el("div","row"+(k&&isDone(t,k)?" done":""));
+  const r=el("div","row"+(k&&isDone(t,k)?" done":""));r.style.setProperty("--pc",PC[t.who]||PC.both);
   if(k){const c=el("button","check");c.setAttribute("aria-label","Marquer comme faite");c.onclick=e=>{e.stopPropagation();toggle(t,k)};r.appendChild(c)}
   else r.classList.add("noicon");
   const body=el("button","body");body.appendChild(el("div","t",t.title));
@@ -548,7 +574,7 @@ function rowFor(t,k,opts={}){
   if(opts.showDate)parts.push(el("span","m",fmtDate(t.date)));
   if(t.time){const s=el("span","m time");s.innerHTML=IC.clock;s.firstChild.style.cssText="width:13px;height:13px";s.append(fmtTime(t.time));parts.push(s)}
   if(!opts.noRoom&&t.room&&t.room!=="general")parts.push(el("span","m",roomOf(t.room).n));
-  parts.push(el("span","m",WHO[t.who]||WHO.both));
+  parts.push(el("span","m who",WHO[t.who]||WHO.both));
   const rt=repText(t);if(rt){const s=el("span","m");s.innerHTML=IC.repeat;s.firstChild.style.cssText="width:12px;height:12px";s.append(rt);parts.push(s)}
   else if(!k&&!opts.showDate)parts.push(el("span","m",fmtDate(t.date)));
   parts.forEach((p,i)=>{if(i)meta.appendChild(el("span","sepdot","·"));meta.appendChild(p)});
@@ -567,6 +593,29 @@ function emptyBox(title,sub){const e=el("div","empty");e.innerHTML=IC.done;e.app
 
 // ---------- vues ----------
 function header(title,eyebrow){$("title").textContent=title;$("eyebrow").textContent=eyebrow||""}
+const PC={marty:"var(--marty)",alise:"var(--alise)",both:"var(--both)"};
+const TINT={today:["#3b9bff","#8a6bff"],cal:["#ff5f57","#ffb340"],all:["#b16cff","#ff6bd5"],courses:["#30d158","#2fd3c4"],meals:["#ff9f0a","#ff5e7a"],stats:["#40c8f4","#5e5ce6"]};
+let todayMode="day";
+const T_ICON={
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  late:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4.5l2.5 1.5M9 2.5h6"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 21V4M5 4.5c4-2 6.5 1.6 13 0V13c-6.5 1.6-9-2-13 0" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+  done:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'};
+function todaySets(){
+  const tk=todayKey(),day=tasksOn(tk),late=lateTasks();
+  return {today:day.filter(t=>!isDone(t,tk)),late,flag:day.filter(t=>t.flag&&!isDone(t,tk)).concat(late.filter(t=>t.flag)),done:day.filter(t=>isDone(t,tk))};
+}
+function tilesFor(v){
+  const s=todaySets(),box=el("div","tiles");
+  [["today","Aujourd'hui"],["late","En retard"],["flag","Importantes"],["done","Faites"]].forEach(([k,n])=>{
+    const b=el("button","tile t-"+k+(todayMode===k?" on":""));
+    const tt=el("div","tt");const ic=el("span","ic");ic.innerHTML=T_ICON[k];tt.append(ic,el("span","n",loadedT?s[k].length:"–"));
+    b.append(tt,el("span","l",n));
+    b.onclick=()=>{todayMode=(todayMode===k||k==="today")?"day":k;sel=todayKey();weekStart=sow(new Date());render()};
+    box.appendChild(b);
+  });
+  v.appendChild(box);
+}
 function viewToday(v){
   const d=parse(sel),tk=todayKey(),diff=Math.round((d-parse(tk))/864e5);
   header(diff===0?"Aujourd'hui":diff===1?"Demain":diff===-1?"Hier":cap(DL[d.getDay()]),fmtDate(sel)+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():""));
@@ -578,8 +627,17 @@ function viewToday(v){
   for(let i=0;i<7;i++){const dd=addDays(weekStart,i),k=key(dd);const b=el("button","day"+(k===tk?" today":"")+(k===sel?" sel":""));
     b.append(el("span","dn",DN[dd.getDay()]),el("span","dd",dd.getDate()),el("span","dot"+(tasksOn(k).some(t=>!isDone(t,k))?" on":"")));
     b.onclick=()=>{sel=k;render()};days.appendChild(b)}
+  tilesFor(v);
   wk.append(p,days,n);v.appendChild(wk);
   if(!loadedT)return;
+  if(todayMode!=="day"){
+    const s=todaySets(),titles={late:"En retard",flag:"Importantes",done:"Faites aujourd'hui"},list=s[todayMode];
+    const back=el("button","link","Tout afficher");back.onclick=()=>{todayMode="day";render()};
+    const[sec,l]=section(titles[todayMode],back,todayMode==="late"?"late":"");
+    if(!list.length){sec.querySelector(".list").remove();sec.appendChild(el("div","status","Rien ici pour le moment."))}
+    else list.forEach(t=>l.appendChild(rowFor(t,todayMode==="late"?t.date:(todayMode==="flag"&&t.date<tk&&t.type!=="recurring"?t.date:tk),{showDate:todayMode==="late"})));
+    v.appendChild(sec);return;
+  }
   if(sel===tk){const late=lateTasks();if(late.length){const[s,l]=section("En retard",late.length,"late");late.forEach(t=>l.appendChild(rowFor(t,t.date,{showDate:true})));v.appendChild(s)}}
   const list=tasksOn(sel);
   if(!list.length){v.appendChild(emptyBox(tasks.length?"Rien de prévu":"Aucune tâche",tasks.length?"Profitez de votre journée.":"Touchez + pour ajouter une tâche."));return}
@@ -702,7 +760,7 @@ function viewStats(v){
   const cards=el("div","cards");
   const card=(name,color,arr)=>{const c=el("div","card");const k=el("div","k");const i=el("i");i.style.background=color;k.append(i,name);c.appendChild(k);
     const val=el("div","v",arr[1]);val.appendChild(el("small",""," / "+arr[0]));c.appendChild(val);c.appendChild(el("div","s",arr[0]?Math.round(arr[1]/arr[0]*100)+" % réalisé":"Rien de prévu"));return c};
-  cards.append(card("Marty","var(--blue)",st.who.marty),card("Alisée","var(--orange)",st.who.alise),card("Ensemble","var(--indigo)",st.who.both));
+  cards.append(card("Marty","var(--marty)",st.who.marty),card("Alisée","var(--alise)",st.who.alise),card("Ensemble","var(--both)",st.who.both));
   const sc=el("div","card");sc.appendChild(el("div","k","Série"));const sv=el("div","v",st.streak);sv.appendChild(el("small",""," jour"+(st.streak>1?"s":"")));sc.appendChild(sv);sc.appendChild(el("div","s","où tout a été fait"));cards.appendChild(sc);
   v.appendChild(cards);
   if(statPeriod==="week"){
@@ -800,6 +858,7 @@ async function weekToCourses(){
 
 function render(){
   buildTabs();
+  {const c=TINT[tab]||TINT.today;document.documentElement.style.setProperty("--t1",c[0]);document.documentElement.style.setProperty("--t2",c[1]);}
   const v=$("view");
   $("filterBtn").innerHTML=filter==="all"?IC.people:IC.person;
   $("filterBtn").style.color=filter==="all"?"":"var(--blue)";
