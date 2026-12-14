@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Tâches de l'appart</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -281,6 +282,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 <div class="wrap">
   <div class="nav">
     <button class="pillbtn glass hidden" id="goToday">Aujourd'hui</button>
+    <button class="circle glass" id="bellBtn" aria-label="Notifications"></button>
     <button class="circle glass" id="filterBtn" aria-label="Filtrer par personne"></button>
     <button class="circle glass" id="add" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   </div>
@@ -915,7 +917,7 @@ $("save").onclick=async()=>{
   const body={title:$("fTitle").value.trim().slice(0,80),notes:$("fNotes").value.trim().slice(0,500),who:F.who,room:F.room,flag:F.flag,
     time:F.timeOn?$("fTime").value:"",type:F.type,date:$("fDate").value,
     freq:rec?F.freq:null,interval:rec&&F.freq==="weekly"?F.interval:1,days:rec&&F.freq==="weekly"?F.days.slice().sort((a,b)=>a-b):[],
-    done:editing?Object.assign({},editing.done||{}):{},createdAt:editing?editing.createdAt||Date.now():Date.now()};
+    done:editing?Object.assign({},editing.done||{}):{},createdAt:editing?editing.createdAt||Date.now():Date.now(),createdBy:editing?(editing.createdBy||""):(me||"")};
   $("save").disabled=true;
   try{
     if(editing)await col.doc(editing.id).set(body);else await col.add(body);
@@ -964,6 +966,57 @@ $("mDelete").onclick=async()=>{
 };
 
 // ---------- données partagées ----------
+// ---------- notifications ----------
+const VAPID_PUBLIC="BL1mHcwFdqoGJWStQhRMXLoo_iVkP_05nsdvyOlCIfcqMXeH6o9p_ng-Cs55SX9yEBAGl9_xNGuODsqW7Ct_XmM";
+let me=null,deviceId=null,pushCol=null,swReg=null;
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+me=ls.get("appart_me");deviceId=ls.get("appart_device");
+if(!deviceId){deviceId="d"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);ls.set("appart_device",deviceId)}
+const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const isStandalone=()=>window.navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+const notifOn=()=>pushSupported()&&Notification.permission==="granted"&&!!me&&ls.get("appart_push")==="1";
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>{swReg=r}).catch(()=>{});
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function saveSub(sub,who){if(!pushCol)throw new Error("db");await pushCol.doc(deviceId).set({who,sub:JSON.stringify(sub),ua:navigator.userAgent.slice(0,120),updatedAt:Date.now()})}
+async function enablePush(who){
+  me=who;ls.set("appart_me",who);
+  if(!pushSupported()){toast(isStandalone()?"Les notifications ne sont pas disponibles ici":"Ajoutez d'abord l'appli à l'écran d'accueil, puis ouvrez-la depuis l'icône");renderBell();return}
+  let perm="default";try{perm=await Notification.requestPermission()}catch(e){perm="denied"}
+  if(perm!=="granted"){toast("Notifications refusées : autorisez-les dans Réglages › Notifications");renderBell();return}
+  try{
+    const reg=swReg||await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    await saveSub(sub,who);ls.set("appart_push","1");toast("Notifications activées pour "+WHO[who]);
+  }catch(e){toast("Impossible d'activer les notifications")}
+  renderBell();
+}
+async function disablePush(){
+  ls.set("appart_push","0");
+  try{const reg=swReg||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  try{if(pushCol)await pushCol.doc(deviceId).delete()}catch(e){}
+  toast("Notifications désactivées");renderBell();
+}
+async function testPush(){try{const reg=swReg||await navigator.serviceWorker.ready;await reg.showNotification("Tâches de l'appart",{body:"Les notifications fonctionnent sur ce téléphone 👍",icon:"apple-touch-icon.png"})}catch(e){toast("Test impossible")}}
+// à chaque ouverture : on renouvelle l'abonnement si besoin (iOS peut le perdre)
+async function refreshPush(){
+  if(!notifOn())return;
+  try{const reg=swReg||await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    await saveSub(sub,me)}catch(e){}
+}
+const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0112 0c0 5 2 6.5 2 6.5H4S6 15 6 10z"/><path d="M10 20a2.2 2.2 0 004 0"/></svg>';
+function renderBell(){const b=$("bellBtn");b.innerHTML=BELL;b.style.color=notifOn()?"var(--blue)":""}
+$("bellBtn").onclick=e=>{
+  if(notifOn())menu(e.currentTarget,[
+    {label:"Envoyer un test",icon:BELL,onClick:testPush},
+    {label:"Je suis "+(me==="marty"?"Alisée":"Marty"),icon:IC.person,onClick:()=>enablePush(me==="marty"?"alise":"marty")},
+    {label:"Désactiver",icon:IC.trash,red:true,onClick:disablePush}],"Notifications · "+WHO[me]);
+  else menu(e.currentTarget,[
+    {label:"Marty",icon:IC.person,checked:me==="marty",onClick:()=>enablePush("marty")},
+    {label:"Alisée",icon:IC.person,checked:me==="alise",onClick:()=>enablePush("alise")}],"Activer les notifications · je suis");
+};
+renderBell();
 render();
 // ---------- code du foyer ----------
 const normHome=s=>s.trim().toLowerCase().replace(/\s+/g," ");
@@ -987,8 +1040,8 @@ const waitFb=()=>new Promise((res,rej)=>{if(window.firebaseDB)return res(window.
 async function init(){
   const home=await getHome();
   let db;try{db=await waitFb()}catch(e){$("status").textContent="Impossible de charger la base de données. Vérifiez votre connexion puis rechargez.";return}
-  col=db.collection(home,"tasks");ccol=db.collection(home,"courses");
-  const timer=setTimeout(()=>{$("status").textContent=loadedT?"Hors connexion : les changements seront envoyés dès le retour du réseau.":"Connexion impossible pour le moment…"},10000);
+  col=db.collection(home,"tasks");ccol=db.collection(home,"courses");pushCol=db.collection(home,"push");refreshPush();
+  const timer=setTimeout(()=>{$("status").textContent=loadedT?"Hors connexion : les changements seront envoyés dès le retour du réseau.":"Impossible de joindre la base de données. Vérifiez que Firestore est bien créé dans Firebase, puis rechargez."},10000);
   const settle=snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent=""}else if($("status").textContent==="Chargement…")$("status").textContent=""};
   let failed=false;
   const fail=e=>{if(failed)return;failed=true;clearTimeout(timer);loadedT=loadedC=loadedM=true;render();const c=e&&e.code||"";
